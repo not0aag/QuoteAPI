@@ -9,8 +9,6 @@ process.env.RATE_LIMIT_MAX_ANON = '1000';
 process.env.RATE_LIMIT_MAX_FREE = '1000';
 process.env.RATE_LIMIT_MAX_PRO = '1000';
 process.env.RATE_LIMIT_MAX_KEYS = '1000';
-process.env.DEMO_ADMIN_API_KEY = 'qapi_demo_admin_7f3c9e2a1b84d056';
-process.env.DEMO_USER_API_KEY = 'qapi_demo_user_4c91aa70e2b6f813';
 
 mkdirSync(resolve(process.cwd(), 'data'), { recursive: true });
 rmSync(resolve(process.cwd(), 'data/quoteapi.test.db'), { force: true });

@@ -22,8 +22,6 @@ export const env = {
   logLevel: process.env.LOG_LEVEL ?? (process.env.NODE_ENV === 'test' ? 'silent' : 'info'),
   databaseUrl: defaultDatabaseUrl(),
   apiKeyPepper: process.env.API_KEY_PEPPER ?? '',
-  demoAdminApiKey: process.env.DEMO_ADMIN_API_KEY ?? 'qapi_demo_admin_7f3c9e2a1b84d056',
-  demoUserApiKey: process.env.DEMO_USER_API_KEY ?? 'qapi_demo_user_4c91aa70e2b6f813',
   rateLimitWindowMs: intEnv('RATE_LIMIT_WINDOW_MS', 60_000),
   rateLimitMaxAnon: intEnv('RATE_LIMIT_MAX_ANON', 60),
   rateLimitMaxFree: intEnv('RATE_LIMIT_MAX_FREE', 120),

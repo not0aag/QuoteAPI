@@ -1,6 +1,7 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { PrismaClient } from '@prisma/client';
-import { env } from '../src/config/index.js';
-import { hashApiKey, keyPrefix } from '../src/lib/hash.js';
+import { generateApiKey, hashApiKey, keyPrefix } from '../src/lib/hash.js';
 import { AUTHORS } from './catalog-authors.js';
 import { TAGS } from './catalog-tags.js';
 import { QUOTES_A, type QuoteTuple } from './quotes-a.js';
@@ -88,14 +89,29 @@ export async function seedDatabase(prisma: PrismaClient, options: { reset?: bool
     }
   }
 
-  await upsertDemoKey(prisma, env.demoAdminApiKey, 'Demo admin', 'pro', 'admin,favorites');
-  await upsertDemoKey(prisma, env.demoUserApiKey, 'Demo user', 'free', 'favorites');
+  const adminKey = process.env.DEMO_ADMIN_API_KEY || generateApiKey('admin');
+  const userKey = process.env.DEMO_USER_API_KEY || generateApiKey('user');
+  await upsertDemoKey(prisma, adminKey, 'Demo admin', 'pro', 'admin,favorites');
+  await upsertDemoKey(prisma, userKey, 'Demo user', 'free', 'favorites');
+  persistDemoKeys(adminKey, userKey);
 
   return {
     quotes: await prisma.quote.count(),
     authors: await prisma.author.count(),
     tags: await prisma.tag.count(),
+    adminKey,
+    userKey,
   };
+}
+
+function persistDemoKeys(adminKey: string, userKey: string) {
+  if (process.env.NODE_ENV === 'test') return;
+  const dir = resolve(process.cwd(), 'data');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(
+    resolve(dir, 'demo-keys.local.json'),
+    JSON.stringify({ adminKey, userKey, note: 'Local development keys. Do not commit.' }, null, 2),
+  );
 }
 
 async function upsertDemoKey(

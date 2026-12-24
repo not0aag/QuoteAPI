@@ -41,12 +41,7 @@ docker compose up --build
 
 ## Demo keys
 
-Local seeds include two demo keys. They are for development only.
-
-| Role                       | Header      | Key                                |
-| -------------------------- | ----------- | ---------------------------------- |
-| Admin (writes + favorites) | `X-API-Key` | `qapi_demo_admin_7f3c9e2a1b84d056` |
-| User (favorites)           | `X-API-Key` | `qapi_demo_user_4c91aa70e2b6f813`  |
+On first seed, QuoteAPI generates a local admin key and a favorites key and writes them to `data/demo-keys.local.json`. That file is gitignored. You can also pin keys with `DEMO_ADMIN_API_KEY` and `DEMO_USER_API_KEY` in a private `.env`.
 
 Issue a fresh favorites key:
 
@@ -139,13 +134,13 @@ Anonymous clients, free keys, and pro keys have separate budgets per window. Exh
 
 See [`.env.example`](.env.example). Important variables:
 
-| Variable              | Default                    | Purpose                       |
-| --------------------- | -------------------------- | ----------------------------- |
-| `PORT`                | `3000`                     | HTTP port                     |
-| `DATABASE_URL`        | `file:../data/quoteapi.db` | Prisma SQLite URL             |
-| `API_KEY_PEPPER`      | empty                      | Optional hash pepper          |
-| `RATE_LIMIT_MAX_ANON` | `60`                       | Anonymous requests per window |
-| `DEMO_ADMIN_API_KEY`  | local demo value           | Seeded admin key              |
+| Variable              | Default                    | Purpose                         |
+| --------------------- | -------------------------- | ------------------------------- |
+| `PORT`                | `3000`                     | HTTP port                       |
+| `DATABASE_URL`        | `file:../data/quoteapi.db` | Prisma SQLite URL               |
+| `API_KEY_PEPPER`      | empty                      | Optional hash pepper            |
+| `RATE_LIMIT_MAX_ANON` | `60`                       | Anonymous requests per window   |
+| `DEMO_ADMIN_API_KEY`  | generated at seed          | Optional pinned local admin key |
 
 ## Scripts
 

@@ -4,15 +4,17 @@ import { seedDatabase } from '../prisma/seed-lib.js';
 import { PrismaClient } from '@prisma/client';
 import { buildApp, type BuildAppOptions } from '../src/app.js';
 
-export const ADMIN_KEY = process.env.DEMO_ADMIN_API_KEY!;
-export const USER_KEY = process.env.DEMO_USER_API_KEY!;
+export let ADMIN_KEY = '';
+export let USER_KEY = '';
 
 let seeded = false;
 
 export async function createTestApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
   if (!seeded) {
     const prisma = new PrismaClient();
-    await seedDatabase(prisma, { reset: true });
+    const seededResult = await seedDatabase(prisma, { reset: true });
+    ADMIN_KEY = seededResult.adminKey;
+    USER_KEY = seededResult.userKey;
     await prisma.$disconnect();
     seeded = true;
   }

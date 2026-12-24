@@ -8,6 +8,9 @@ async function main() {
   console.log(
     `Seeded ${result.quotes} quotes, ${result.authors} authors, ${result.tags} tags, and demo API keys.`,
   );
+  if (process.env.NODE_ENV !== 'test') {
+    console.log('Local demo keys written to data/demo-keys.local.json');
+  }
 }
 
 main()

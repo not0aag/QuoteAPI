@@ -8,6 +8,7 @@ coverage/
 *.db-journal
 data/*.db
 data/*.db-journal
+data/demo-keys.local.json
 .DS_Store
 *.log
 .prisma/
