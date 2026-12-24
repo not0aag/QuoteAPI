@@ -34,7 +34,7 @@ jobs:
           DATABASE_URL: file:../data/quoteapi.db
       - name: Validate OpenAPI document
         run: node -e "const s=require('./openapi.json'); if(s.openapi!=='3.1.0') process.exit(1); if(!s.paths['/api/v1/quotes']) process.exit(1);"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: matrix.node == 22
         with:
           name: coverage
