@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>QuoteAPI — a curated quotes REST API</title>
+    <meta
+      name="description"
+      content="QuoteAPI is a production-quality REST API for curated quotes, with search, filters, quote of the day, OpenAPI docs, and a live playground."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Source+Sans+3:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="grain" aria-hidden="true"></div>
+    <header class="top">
+      <a class="brand" href="/">
+        <span class="mark">Q</span>
+        <span>QuoteAPI</span>
+      </a>
+      <nav>
+        <a href="#try">Try it</a>
+        <a href="#endpoints">Endpoints</a>
+        <a href="/docs">Swagger</a>
+        <a href="/reference">Reference</a>
+        <a class="ghost" href="https://github.com/not0aag/QuoteAPI">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="eyebrow">OpenAPI 3.1 · Fastify · 670+ attributed quotes</p>
+        <h1>A quiet, exact API for the sentences people keep.</h1>
+        <p class="lede">
+          Browse a curated public-domain catalog, search with highlighted snippets, pull a
+          deterministic quote of the day, and issue an API key for favorites. The landing widget
+          below talks to the live service.
+        </p>
+        <div class="hero-actions">
+          <a class="btn primary" href="/reference">Open the playground</a>
+          <a class="btn" href="/docs">Swagger UI</a>
+          <a class="btn" href="/openapi.json">openapi.json</a>
+        </div>
+      </section>
+
+      <section class="widget-wrap" id="try">
+        <article class="widget" id="quote-card">
+          <div class="widget-meta">
+            <span id="quote-kicker">Random quote</span>
+            <span id="quote-stats">Loading catalog…</span>
+          </div>
+          <blockquote>
+            <p id="quote-text">Fetching a line from the catalog…</p>
+            <footer>
+              <cite id="quote-author">—</cite>
+              <span id="quote-source"></span>
+            </footer>
+          </blockquote>
+          <div class="chips" id="quote-tags"></div>
+          <div class="widget-actions">
+            <button class="btn primary" id="btn-random" type="button">Another quote</button>
+            <button class="btn" id="btn-today" type="button">Quote of the day</button>
+          </div>
+        </article>
+
+        <aside class="search-panel">
+          <label for="search">Search the catalog</label>
+          <div class="search-row">
+            <input id="search" type="search" placeholder="courage, Austen, stars…" />
+            <button class="btn" id="btn-search" type="button">Search</button>
+          </div>
+          <ul id="search-results" class="results"></ul>
+        </aside>
+      </section>
+
+      <section class="stats" id="stats-strip">
+        <div><strong id="stat-quotes">—</strong><span>quotes</span></div>
+        <div><strong id="stat-authors">—</strong><span>authors</span></div>
+        <div><strong id="stat-tags">—</strong><span>tags</span></div>
+        <div><strong>v1</strong><span>stable API</span></div>
+      </section>
+
+      <section id="endpoints">
+        <h2>Endpoints</h2>
+        <p class="section-lede">
+          All routes live under <code>/api/v1</code>. Read endpoints are public.
+        </p>
+        <div class="grid">
+          <article>
+            <code>GET /quotes</code>
+            <p>Paginate, sort, and filter by author, tag, category, language, and length.</p>
+          </article>
+          <article>
+            <code>GET /quotes/random</code>
+            <p>One quote or up to 50, with the same filters.</p>
+          </article>
+          <article>
+            <code>GET /quotes/today</code>
+            <p>Deterministic quote of the day, seeded by the UTC date.</p>
+          </article>
+          <article>
+            <code>GET /quotes/search?q=</code>
+            <p>Full-text search with relevance ranking and highlighted snippets.</p>
+          </article>
+          <article>
+            <code>GET /authors</code>
+            <p>Authors, bios, and each author’s quotes.</p>
+          </article>
+          <article>
+            <code>POST /keys</code>
+            <p>Self-serve API keys for favorites. Writes require the admin scope.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="quickstart">
+        <h2>Quick start</h2>
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="curl" type="button">curl</button>
+          <button class="tab" data-tab="js" type="button">JavaScript</button>
+          <button class="tab" data-tab="py" type="button">Python</button>
+        </div>
+        <pre
+          class="code"
+          id="snippet-curl"
+        ><code>curl -s http://localhost:3000/api/v1/quotes/random | jq</code></pre>
+        <pre
+          class="code hidden"
+          id="snippet-js"
+        ><code>const res = await fetch('http://localhost:3000/api/v1/quotes/today');
+const { date, quote } = await res.json();
+console.log(date, quote.text, '—', quote.author.name);</code></pre>
+        <pre class="code hidden" id="snippet-py"><code>import requests
+r = requests.get('http://localhost:3000/api/v1/quotes/search', params={'q': 'courage'})
+print(r.json()['data'][0]['snippet'])</code></pre>
+      </section>
+    </main>
+
+    <footer class="site-foot">
+      <p>
+        Public-domain and historically attributed quotations. See
+        <a href="https://github.com/not0aag/QuoteAPI">the repository</a> for dataset notes.
+      </p>
+    </footer>
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

@@ -1,0 +1,68 @@
+export const TAGS = [
+  { name: 'Wisdom', slug: 'wisdom', description: 'Insight drawn from reflection and experience.' },
+  {
+    name: 'Motivation',
+    slug: 'motivation',
+    description: 'Encouragement to begin, persist, and finish.',
+  },
+  { name: 'Love', slug: 'love', description: 'Affection, devotion, and the bonds between people.' },
+  { name: 'Humor', slug: 'humor', description: 'Wit, irony, and comic observation.' },
+  { name: 'Science', slug: 'science', description: 'Inquiry, experiment, and the natural world.' },
+  {
+    name: 'Philosophy',
+    slug: 'philosophy',
+    description: 'Questions of knowledge, ethics, and existence.',
+  },
+  { name: 'Courage', slug: 'courage', description: 'Bravery in the face of fear or opposition.' },
+  {
+    name: 'Friendship',
+    slug: 'friendship',
+    description: 'Companionship, loyalty, and mutual regard.',
+  },
+  { name: 'Nature', slug: 'nature', description: 'Landscapes, seasons, and the living world.' },
+  { name: 'Freedom', slug: 'freedom', description: 'Liberty of conscience, speech, and action.' },
+  {
+    name: 'Education',
+    slug: 'education',
+    description: 'Learning, teaching, and the examined mind.',
+  },
+  { name: 'Art', slug: 'art', description: 'Making, beauty, and the imagination.' },
+  {
+    name: 'Leadership',
+    slug: 'leadership',
+    description: 'Guidance, responsibility, and public life.',
+  },
+  { name: 'Time', slug: 'time', description: 'Mortality, patience, and the passing hour.' },
+  { name: 'Hope', slug: 'hope', description: 'Expectation of good even in difficulty.' },
+  { name: 'Work', slug: 'work', description: 'Craft, labor, and vocation.' },
+  { name: 'Justice', slug: 'justice', description: 'Fairness, rights, and moral order.' },
+  { name: 'Happiness', slug: 'happiness', description: 'Flourishing, contentment, and joy.' },
+  { name: 'Change', slug: 'change', description: 'Impermanence and the courage to adapt.' },
+  { name: 'Truth', slug: 'truth', description: 'Honesty, evidence, and clear seeing.' },
+  {
+    name: 'Life',
+    slug: 'life',
+    description: 'Everyday living, character, and the human condition.',
+  },
+  {
+    name: 'Humility',
+    slug: 'humility',
+    description: 'Modesty, teachability, and a clear view of oneself.',
+  },
+];
+
+export const CATEGORIES = [
+  'philosophy',
+  'literature',
+  'science',
+  'politics',
+  'humor',
+  'love',
+  'motivation',
+  'wisdom',
+  'life',
+  'art',
+  'nature',
+  'courage',
+  'hope',
+] as const;
