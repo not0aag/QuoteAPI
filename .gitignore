@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.local
+!.env.example
+*.db
+*.db-journal
+data/*.db
+data/*.db-journal
+.DS_Store
+*.log
+.prisma/
+.turbo/

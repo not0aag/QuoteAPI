@@ -1,0 +1,2599 @@
+openapi: 3.1.0
+info:
+  title: QuoteAPI
+  version: 1.0.0
+  description: "A curated quotes REST API with search, filters, quote of the day,
+    favorites, and API keys. Read endpoints are public. Write and favorites
+    endpoints require `X-API-Key` or `Authorization: Bearer`."
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  contact:
+    name: QuoteAPI
+    url: https://github.com/not0aag/QuoteAPI
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    BearerAuth:
+      type: http
+      scheme: bearer
+  schemas: {}
+paths:
+  /api/v1/health:
+    get:
+      summary: Liveness probe
+      tags:
+        - Health
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  uptime:
+                    type: number
+  /api/v1/ready:
+    get:
+      summary: Readiness probe
+      tags:
+        - Health
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  database:
+                    type: string
+        "503":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+  /api/v1/quotes:
+    get:
+      summary: List quotes
+      tags:
+        - Quotes
+      description: Paginated quote catalog with sorting and filters for author, tag,
+        category, language, and length.
+      parameters:
+        - schema:
+            type: integer
+            minimum: 1
+            default: 1
+          in: query
+          name: page
+          required: false
+        - schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          in: query
+          name: limit
+          required: false
+        - schema:
+            type: string
+          in: query
+          name: cursor
+          required: false
+        - schema:
+            type: string
+            enum:
+              - createdAt
+              - length
+              - author
+              - text
+            default: createdAt
+          in: query
+          name: sort
+          required: false
+        - schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: desc
+          in: query
+          name: order
+          required: false
+        - schema:
+            type: string
+          in: query
+          name: author
+          required: false
+          description: Author slug or name fragment
+        - schema:
+            type: string
+          in: query
+          name: tag
+          required: false
+          description: Comma-separated tag slugs
+        - schema:
+            type: string
+            enum:
+              - and
+              - or
+            default: or
+          in: query
+          name: tagMode
+          required: false
+        - schema:
+            type: string
+          in: query
+          name: category
+          required: false
+        - schema:
+            type: string
+          in: query
+          name: language
+          required: false
+        - schema:
+            type: integer
+            minimum: 1
+          in: query
+          name: minLength
+          required: false
+        - schema:
+            type: integer
+            minimum: 1
+          in: query
+          name: maxLength
+          required: false
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                        - id
+                        - text
+                        - author
+                        - tags
+                        - category
+                        - language
+                        - length
+                        - source
+                        - year
+                        - createdAt
+                        - updatedAt
+                      properties:
+                        id:
+                          type: string
+                        text:
+                          type: string
+                        author:
+                          type: object
+                          additionalProperties: false
+                          required:
+                            - id
+                            - name
+                            - slug
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                            slug:
+                              type: string
+                        tags:
+                          type: array
+                          items:
+                            type: object
+                            additionalProperties: false
+                            required:
+                              - id
+                              - name
+                              - slug
+                            properties:
+                              id:
+                                type: string
+                              name:
+                                type: string
+                              slug:
+                                type: string
+                        category:
+                          type: string
+                        language:
+                          type: string
+                        length:
+                          type: integer
+                        source:
+                          type:
+                            - string
+                            - "null"
+                        year:
+                          type:
+                            - integer
+                            - "null"
+                        createdAt:
+                          type: string
+                        updatedAt:
+                          type: string
+                  meta:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - page
+                      - limit
+                      - total
+                      - totalPages
+                      - hasNext
+                      - hasPrev
+                      - nextCursor
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      total:
+                        type: integer
+                      totalPages:
+                        type: integer
+                      hasNext:
+                        type: boolean
+                      hasPrev:
+                        type: boolean
+                      nextCursor:
+                        type:
+                          - string
+                          - "null"
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+    post:
+      summary: Create a quote
+      tags:
+        - Quotes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - text
+                - author
+                - category
+              properties:
+                text:
+                  type: string
+                  minLength: 3
+                  maxLength: 2000
+                author:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                tags:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 12
+                category:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                language:
+                  type: string
+                  minLength: 2
+                  maxLength: 8
+                source:
+                  type:
+                    - string
+                    - "null"
+                year:
+                  type:
+                    - integer
+                    - "null"
+      security: &a1
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      responses:
+        "201":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - id
+                  - text
+                  - author
+                  - tags
+                  - category
+                  - language
+                  - length
+                  - source
+                  - year
+                  - createdAt
+                  - updatedAt
+                properties:
+                  id:
+                    type: string
+                  text:
+                    type: string
+                  author:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - id
+                      - name
+                      - slug
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      slug:
+                        type: string
+                  tags:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                        - id
+                        - name
+                        - slug
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        slug:
+                          type: string
+                  category:
+                    type: string
+                  language:
+                    type: string
+                  length:
+                    type: integer
+                  source:
+                    type:
+                      - string
+                      - "null"
+                  year:
+                    type:
+                      - integer
+                      - "null"
+                  createdAt:
+                    type: string
+                  updatedAt:
+                    type: string
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+        "401":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+  /api/v1/quotes/random:
+    get:
+      summary: Random quote
+      tags:
+        - Quotes
+      parameters:
+        - schema:
+            type: integer
+            minimum: 1
+            default: 1
+          in: query
+          name: page
+          required: false
+        - schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          in: query
+          name: limit
+          required: false
+        - schema:
+            type: string
+          in: query
+          name: cursor
+          required: false
+        - schema:
+            type: string
+            enum:
+              - createdAt
+              - length
+              - author
+              - text
+            default: createdAt
+          in: query
+          name: sort
+          required: false
+        - schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: desc
+          in: query
+          name: order
+          required: false
+        - schema:
+            type: string
+          in: query
+          name: author
+          required: false
+          description: Author slug or name fragment
+        - schema:
+            type: string
+          in: query
+          name: tag
+          required: false
+          description: Comma-separated tag slugs
+        - schema:
+            type: string
+            enum:
+              - and
+              - or
+            default: or
+          in: query
+          name: tagMode
+          required: false
+        - schema:
+            type: string
+          in: query
+          name: category
+          required: false
+        - schema:
+            type: string
+          in: query
+          name: language
+          required: false
+        - schema:
+            type: integer
+            minimum: 1
+          in: query
+          name: minLength
+          required: false
+        - schema:
+            type: integer
+            minimum: 1
+          in: query
+          name: maxLength
+          required: false
+        - schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 1
+          in: query
+          name: count
+          required: false
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                        - id
+                        - text
+                        - author
+                        - tags
+                        - category
+                        - language
+                        - length
+                        - source
+                        - year
+                        - createdAt
+                        - updatedAt
+                      properties:
+                        id:
+                          type: string
+                        text:
+                          type: string
+                        author:
+                          type: object
+                          additionalProperties: false
+                          required:
+                            - id
+                            - name
+                            - slug
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                            slug:
+                              type: string
+                        tags:
+                          type: array
+                          items:
+                            type: object
+                            additionalProperties: false
+                            required:
+                              - id
+                              - name
+                              - slug
+                            properties:
+                              id:
+                                type: string
+                              name:
+                                type: string
+                              slug:
+                                type: string
+                        category:
+                          type: string
+                        language:
+                          type: string
+                        length:
+                          type: integer
+                        source:
+                          type:
+                            - string
+                            - "null"
+                        year:
+                          type:
+                            - integer
+                            - "null"
+                        createdAt:
+                          type: string
+                        updatedAt:
+                          type: string
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+  /api/v1/quotes/today:
+    get:
+      summary: Quote of the day
+      tags:
+        - Quotes
+      description: Deterministic quote seeded by the current UTC date.
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - date
+                  - quote
+                properties:
+                  date:
+                    type: string
+                  quote:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - id
+                      - text
+                      - author
+                      - tags
+                      - category
+                      - language
+                      - length
+                      - source
+                      - year
+                      - createdAt
+                      - updatedAt
+                    properties:
+                      id:
+                        type: string
+                      text:
+                        type: string
+                      author:
+                        type: object
+                        additionalProperties: false
+                        required:
+                          - id
+                          - name
+                          - slug
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          slug:
+                            type: string
+                      tags:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required:
+                            - id
+                            - name
+                            - slug
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                            slug:
+                              type: string
+                      category:
+                        type: string
+                      language:
+                        type: string
+                      length:
+                        type: integer
+                      source:
+                        type:
+                          - string
+                          - "null"
+                      year:
+                        type:
+                          - integer
+                          - "null"
+                      createdAt:
+                        type: string
+                      updatedAt:
+                        type: string
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+  /api/v1/quotes/search:
+    get:
+      summary: Search quotes
+      tags:
+        - Quotes
+      parameters:
+        - schema:
+            type: string
+            minLength: 2
+            maxLength: 200
+          in: query
+          name: q
+          required: true
+        - schema:
+            type: integer
+            minimum: 1
+            default: 1
+          in: query
+          name: page
+          required: false
+        - schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          in: query
+          name: limit
+          required: false
+        - schema:
+            type: string
+          in: query
+          name: author
+          required: false
+        - schema:
+            type: string
+          in: query
+          name: tag
+          required: false
+        - schema:
+            type: string
+            enum:
+              - and
+              - or
+          in: query
+          name: tagMode
+          required: false
+        - schema:
+            type: string
+          in: query
+          name: category
+          required: false
+        - schema:
+            type: string
+          in: query
+          name: language
+          required: false
+        - schema:
+            type: integer
+          in: query
+          name: minLength
+          required: false
+        - schema:
+            type: integer
+          in: query
+          name: maxLength
+          required: false
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - meta
+                  - query
+                properties:
+                  query:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      allOf:
+                        - type: object
+                          additionalProperties: false
+                          required:
+                            - id
+                            - text
+                            - author
+                            - tags
+                            - category
+                            - language
+                            - length
+                            - source
+                            - year
+                            - createdAt
+                            - updatedAt
+                          properties:
+                            id:
+                              type: string
+                            text:
+                              type: string
+                            author:
+                              type: object
+                              additionalProperties: false
+                              required:
+                                - id
+                                - name
+                                - slug
+                              properties:
+                                id:
+                                  type: string
+                                name:
+                                  type: string
+                                slug:
+                                  type: string
+                            tags:
+                              type: array
+                              items:
+                                type: object
+                                additionalProperties: false
+                                required:
+                                  - id
+                                  - name
+                                  - slug
+                                properties:
+                                  id:
+                                    type: string
+                                  name:
+                                    type: string
+                                  slug:
+                                    type: string
+                            category:
+                              type: string
+                            language:
+                              type: string
+                            length:
+                              type: integer
+                            source:
+                              type:
+                                - string
+                                - "null"
+                            year:
+                              type:
+                                - integer
+                                - "null"
+                            createdAt:
+                              type: string
+                            updatedAt:
+                              type: string
+                        - type: object
+                          properties:
+                            score:
+                              type: number
+                            snippet:
+                              type: string
+                  meta:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - page
+                      - limit
+                      - total
+                      - totalPages
+                      - hasNext
+                      - hasPrev
+                      - nextCursor
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      total:
+                        type: integer
+                      totalPages:
+                        type: integer
+                      hasNext:
+                        type: boolean
+                      hasPrev:
+                        type: boolean
+                      nextCursor:
+                        type:
+                          - string
+                          - "null"
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+  /api/v1/quotes/{id}:
+    get:
+      summary: Get a quote
+      tags:
+        - Quotes
+      parameters:
+        - schema:
+            type: string
+            minLength: 1
+          in: path
+          name: id
+          required: true
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - id
+                  - text
+                  - author
+                  - tags
+                  - category
+                  - language
+                  - length
+                  - source
+                  - year
+                  - createdAt
+                  - updatedAt
+                properties:
+                  id:
+                    type: string
+                  text:
+                    type: string
+                  author:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - id
+                      - name
+                      - slug
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      slug:
+                        type: string
+                  tags:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                        - id
+                        - name
+                        - slug
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        slug:
+                          type: string
+                  category:
+                    type: string
+                  language:
+                    type: string
+                  length:
+                    type: integer
+                  source:
+                    type:
+                      - string
+                      - "null"
+                  year:
+                    type:
+                      - integer
+                      - "null"
+                  createdAt:
+                    type: string
+                  updatedAt:
+                    type: string
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+    put:
+      summary: Replace a quote
+      tags:
+        - Quotes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - text
+                - author
+                - category
+              properties:
+                text:
+                  type: string
+                  minLength: 3
+                  maxLength: 2000
+                author:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                tags:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 12
+                category:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                language:
+                  type: string
+                  minLength: 2
+                  maxLength: 8
+                source:
+                  type:
+                    - string
+                    - "null"
+                year:
+                  type:
+                    - integer
+                    - "null"
+      parameters:
+        - schema:
+            type: string
+            minLength: 1
+          in: path
+          name: id
+          required: true
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - id
+                  - text
+                  - author
+                  - tags
+                  - category
+                  - language
+                  - length
+                  - source
+                  - year
+                  - createdAt
+                  - updatedAt
+                properties:
+                  id:
+                    type: string
+                  text:
+                    type: string
+                  author:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - id
+                      - name
+                      - slug
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      slug:
+                        type: string
+                  tags:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                        - id
+                        - name
+                        - slug
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        slug:
+                          type: string
+                  category:
+                    type: string
+                  language:
+                    type: string
+                  length:
+                    type: integer
+                  source:
+                    type:
+                      - string
+                      - "null"
+                  year:
+                    type:
+                      - integer
+                      - "null"
+                  createdAt:
+                    type: string
+                  updatedAt:
+                    type: string
+        "401":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+    patch:
+      summary: Update a quote
+      tags:
+        - Quotes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: []
+              properties:
+                text:
+                  type: string
+                  minLength: 3
+                  maxLength: 2000
+                author:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                tags:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 12
+                category:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                language:
+                  type: string
+                  minLength: 2
+                  maxLength: 8
+                source:
+                  type:
+                    - string
+                    - "null"
+                year:
+                  type:
+                    - integer
+                    - "null"
+      parameters:
+        - schema:
+            type: string
+            minLength: 1
+          in: path
+          name: id
+          required: true
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - id
+                  - text
+                  - author
+                  - tags
+                  - category
+                  - language
+                  - length
+                  - source
+                  - year
+                  - createdAt
+                  - updatedAt
+                properties:
+                  id:
+                    type: string
+                  text:
+                    type: string
+                  author:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - id
+                      - name
+                      - slug
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      slug:
+                        type: string
+                  tags:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                        - id
+                        - name
+                        - slug
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        slug:
+                          type: string
+                  category:
+                    type: string
+                  language:
+                    type: string
+                  length:
+                    type: integer
+                  source:
+                    type:
+                      - string
+                      - "null"
+                  year:
+                    type:
+                      - integer
+                      - "null"
+                  createdAt:
+                    type: string
+                  updatedAt:
+                    type: string
+        "401":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+    delete:
+      summary: Delete a quote
+      tags:
+        - Quotes
+      parameters:
+        - schema:
+            type: string
+            minLength: 1
+          in: path
+          name: id
+          required: true
+      security: *a1
+      responses:
+        "204":
+          description: Default Response
+        "401":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+  /api/v1/authors:
+    get:
+      summary: List authors
+      tags:
+        - Authors
+      parameters:
+        - schema:
+            type: integer
+            minimum: 1
+            default: 1
+          in: query
+          name: page
+          required: false
+        - schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          in: query
+          name: limit
+          required: false
+        - schema:
+            type: string
+          in: query
+          name: q
+          required: false
+        - schema:
+            type: string
+            enum:
+              - createdAt
+              - length
+              - author
+              - text
+          in: query
+          name: sort
+          required: false
+        - schema:
+            type: string
+            enum:
+              - asc
+              - desc
+          in: query
+          name: order
+          required: false
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  meta:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - page
+                      - limit
+                      - total
+                      - totalPages
+                      - hasNext
+                      - hasPrev
+                      - nextCursor
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      total:
+                        type: integer
+                      totalPages:
+                        type: integer
+                      hasNext:
+                        type: boolean
+                      hasPrev:
+                        type: boolean
+                      nextCursor:
+                        type:
+                          - string
+                          - "null"
+  /api/v1/authors/{slug}:
+    get:
+      summary: Get an author
+      tags:
+        - Authors
+      parameters:
+        - schema:
+            type: string
+            minLength: 1
+          in: path
+          name: slug
+          required: true
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+  /api/v1/authors/{slug}/quotes:
+    get:
+      summary: List quotes by author
+      tags:
+        - Authors
+      parameters:
+        - schema:
+            type: integer
+            minimum: 1
+            default: 1
+          in: query
+          name: page
+          required: false
+        - schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          in: query
+          name: limit
+          required: false
+        - schema:
+            type: string
+          in: query
+          name: q
+          required: false
+        - schema:
+            type: string
+            enum:
+              - createdAt
+              - length
+              - author
+              - text
+          in: query
+          name: sort
+          required: false
+        - schema:
+            type: string
+            enum:
+              - asc
+              - desc
+          in: query
+          name: order
+          required: false
+        - schema:
+            type: string
+            minLength: 1
+          in: path
+          name: slug
+          required: true
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                        - id
+                        - text
+                        - author
+                        - tags
+                        - category
+                        - language
+                        - length
+                        - source
+                        - year
+                        - createdAt
+                        - updatedAt
+                      properties:
+                        id:
+                          type: string
+                        text:
+                          type: string
+                        author:
+                          type: object
+                          additionalProperties: false
+                          required:
+                            - id
+                            - name
+                            - slug
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                            slug:
+                              type: string
+                        tags:
+                          type: array
+                          items:
+                            type: object
+                            additionalProperties: false
+                            required:
+                              - id
+                              - name
+                              - slug
+                            properties:
+                              id:
+                                type: string
+                              name:
+                                type: string
+                              slug:
+                                type: string
+                        category:
+                          type: string
+                        language:
+                          type: string
+                        length:
+                          type: integer
+                        source:
+                          type:
+                            - string
+                            - "null"
+                        year:
+                          type:
+                            - integer
+                            - "null"
+                        createdAt:
+                          type: string
+                        updatedAt:
+                          type: string
+                  meta:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - page
+                      - limit
+                      - total
+                      - totalPages
+                      - hasNext
+                      - hasPrev
+                      - nextCursor
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      total:
+                        type: integer
+                      totalPages:
+                        type: integer
+                      hasNext:
+                        type: boolean
+                      hasPrev:
+                        type: boolean
+                      nextCursor:
+                        type:
+                          - string
+                          - "null"
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+  /api/v1/tags:
+    get:
+      summary: List tags
+      tags:
+        - Tags
+      parameters:
+        - schema:
+            type: integer
+            minimum: 1
+            default: 1
+          in: query
+          name: page
+          required: false
+        - schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          in: query
+          name: limit
+          required: false
+        - schema:
+            type: string
+          in: query
+          name: q
+          required: false
+        - schema:
+            type: string
+            enum:
+              - createdAt
+              - length
+              - author
+              - text
+          in: query
+          name: sort
+          required: false
+        - schema:
+            type: string
+            enum:
+              - asc
+              - desc
+          in: query
+          name: order
+          required: false
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/tags/{slug}:
+    get:
+      summary: Get a tag
+      tags:
+        - Tags
+      parameters:
+        - schema:
+            type: string
+            minLength: 1
+          in: path
+          name: slug
+          required: true
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+  /api/v1/tags/{slug}/quotes:
+    get:
+      summary: List quotes by tag
+      tags:
+        - Tags
+      parameters:
+        - schema:
+            type: integer
+            minimum: 1
+            default: 1
+          in: query
+          name: page
+          required: false
+        - schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          in: query
+          name: limit
+          required: false
+        - schema:
+            type: string
+          in: query
+          name: q
+          required: false
+        - schema:
+            type: string
+            enum:
+              - createdAt
+              - length
+              - author
+              - text
+          in: query
+          name: sort
+          required: false
+        - schema:
+            type: string
+            enum:
+              - asc
+              - desc
+          in: query
+          name: order
+          required: false
+        - schema:
+            type: string
+            minLength: 1
+          in: path
+          name: slug
+          required: true
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                        - id
+                        - text
+                        - author
+                        - tags
+                        - category
+                        - language
+                        - length
+                        - source
+                        - year
+                        - createdAt
+                        - updatedAt
+                      properties:
+                        id:
+                          type: string
+                        text:
+                          type: string
+                        author:
+                          type: object
+                          additionalProperties: false
+                          required:
+                            - id
+                            - name
+                            - slug
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                            slug:
+                              type: string
+                        tags:
+                          type: array
+                          items:
+                            type: object
+                            additionalProperties: false
+                            required:
+                              - id
+                              - name
+                              - slug
+                            properties:
+                              id:
+                                type: string
+                              name:
+                                type: string
+                              slug:
+                                type: string
+                        category:
+                          type: string
+                        language:
+                          type: string
+                        length:
+                          type: integer
+                        source:
+                          type:
+                            - string
+                            - "null"
+                        year:
+                          type:
+                            - integer
+                            - "null"
+                        createdAt:
+                          type: string
+                        updatedAt:
+                          type: string
+                  meta:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - page
+                      - limit
+                      - total
+                      - totalPages
+                      - hasNext
+                      - hasPrev
+                      - nextCursor
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      total:
+                        type: integer
+                      totalPages:
+                        type: integer
+                      hasNext:
+                        type: boolean
+                      hasPrev:
+                        type: boolean
+                      nextCursor:
+                        type:
+                          - string
+                          - "null"
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+  /api/v1/categories:
+    get:
+      summary: List categories with counts
+      tags:
+        - Facets
+      responses:
+        "200":
+          description: Default Response
+  /api/v1/languages:
+    get:
+      summary: List languages with counts
+      tags:
+        - Facets
+      responses:
+        "200":
+          description: Default Response
+  /api/v1/stats:
+    get:
+      summary: Catalog statistics
+      tags:
+        - Facets
+      responses:
+        "200":
+          description: Default Response
+  /api/v1/keys:
+    post:
+      summary: Issue an API key
+      tags:
+        - Keys
+      description: Self-serve issuance of a free-tier key with the favorites scope.
+        The raw secret is returned once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                tier:
+                  type: string
+                  enum:
+                    - free
+                    - pro
+                  default: free
+      responses:
+        "201":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+        "429":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+  /api/v1/favorites:
+    get:
+      summary: List favorites
+      tags:
+        - Favorites
+      parameters:
+        - schema:
+            type: integer
+            minimum: 1
+            default: 1
+          in: query
+          name: page
+          required: false
+        - schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          in: query
+          name: limit
+          required: false
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        createdAt:
+                          type: string
+                        quote:
+                          type: object
+                          additionalProperties: false
+                          required:
+                            - id
+                            - text
+                            - author
+                            - tags
+                            - category
+                            - language
+                            - length
+                            - source
+                            - year
+                            - createdAt
+                            - updatedAt
+                          properties:
+                            id:
+                              type: string
+                            text:
+                              type: string
+                            author:
+                              type: object
+                              additionalProperties: false
+                              required:
+                                - id
+                                - name
+                                - slug
+                              properties:
+                                id:
+                                  type: string
+                                name:
+                                  type: string
+                                slug:
+                                  type: string
+                            tags:
+                              type: array
+                              items:
+                                type: object
+                                additionalProperties: false
+                                required:
+                                  - id
+                                  - name
+                                  - slug
+                                properties:
+                                  id:
+                                    type: string
+                                  name:
+                                    type: string
+                                  slug:
+                                    type: string
+                            category:
+                              type: string
+                            language:
+                              type: string
+                            length:
+                              type: integer
+                            source:
+                              type:
+                                - string
+                                - "null"
+                            year:
+                              type:
+                                - integer
+                                - "null"
+                            createdAt:
+                              type: string
+                            updatedAt:
+                              type: string
+                  meta:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - page
+                      - limit
+                      - total
+                      - totalPages
+                      - hasNext
+                      - hasPrev
+                      - nextCursor
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      total:
+                        type: integer
+                      totalPages:
+                        type: integer
+                      hasNext:
+                        type: boolean
+                      hasPrev:
+                        type: boolean
+                      nextCursor:
+                        type:
+                          - string
+                          - "null"
+        "401":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+    post:
+      summary: Add a favorite
+      tags:
+        - Favorites
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - quoteId
+              properties:
+                quoteId:
+                  type: string
+      security: *a1
+      responses:
+        "201":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+  /api/v1/favorites/{quoteId}:
+    delete:
+      summary: Remove a favorite
+      tags:
+        - Favorites
+      parameters:
+        - schema:
+            type: string
+          in: path
+          name: quoteId
+          required: true
+      security: *a1
+      responses:
+        "204":
+          description: Default Response
+        "401":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                      message:
+                        type: string
+                      details: {}
+servers:
+  - url: /
+    description: Current host
+tags:
+  - name: Quotes
+    description: Browse, search, and manage quotes
+  - name: Authors
+    description: Author resources
+  - name: Tags
+    description: Tag resources
+  - name: Facets
+    description: Categories, languages, and catalog stats
+  - name: Keys
+    description: Self-serve API key issuance
+  - name: Favorites
+    description: Per-key favorite quotes
+  - name: Health
+    description: Liveness and readiness

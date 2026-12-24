@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Author {
+  id          String  @id @default(uuid())
+  name        String
+  slug        String  @unique
+  bio         String?
+  birthYear   Int?
+  deathYear   Int?
+  nationality String?
+  imageUrl    String?
+  quotes      Quote[]
+
+  @@index([name])
+}
+
+model Tag {
+  id          String     @id @default(uuid())
+  name        String
+  slug        String     @unique
+  description String?
+  quotes      QuoteTag[]
+}
+
+model Quote {
+  id        String     @id @default(uuid())
+  text      String
+  authorId  String
+  author    Author     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  category  String
+  language  String     @default("en")
+  length    Int
+  source    String?
+  year      Int?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  tags      QuoteTag[]
+  favorites Favorite[]
+
+  @@index([authorId])
+  @@index([category])
+  @@index([language])
+  @@index([length])
+  @@index([createdAt])
+}
+
+model QuoteTag {
+  quoteId String
+  tagId   String
+  quote   Quote  @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  tag     Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([quoteId, tagId])
+  @@index([tagId])
+}
+
+model ApiKey {
+  id        String     @id @default(uuid())
+  keyHash   String     @unique
+  prefix    String
+  name      String
+  tier      String     @default("free")
+  scopes    String     @default("favorites")
+  createdAt DateTime   @default(now())
+  revokedAt DateTime?
+  favorites Favorite[]
+
+  @@index([prefix])
+}
+
+model Favorite {
+  apiKeyId  String
+  quoteId   String
+  createdAt DateTime @default(now())
+  apiKey    ApiKey   @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+  quote     Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@id([apiKeyId, quoteId])
+  @@index([quoteId])
+}
